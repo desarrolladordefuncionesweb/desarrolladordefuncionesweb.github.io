@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desarrollador de Funciones Dinámico</title>
+    
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.1/math.js"></script>
+    
+    <style>
+        /* Estilos Generales y Fondo Degradado */
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #FF6B6B, #FFC371, #8A2387, #E94057);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .app-container {
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+            width: 90%;
+            max-width: 1200px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+        }
+        .header h1 {
+            color: #4A90E2;
+            text-align: center;
+            margin-bottom: 20px;
+            font-weight: 300;
+        }
+        .main-content {
+            display: flex;
+            gap: 30px;
+        }
+        .controls-panel {
+            flex: 1;
+            padding: 20px;
+            background-color: #f7f9fa;
+            border-radius: 15px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        .input-group, .operation-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            box-sizing: border-box;
+            transition: border-color 0.3s;
+        }
+        input[type="text"]:focus, input[type="number"]:focus, select:focus {
+            border-color: #4A90E2;
+            outline: none;
+            box-shadow: 0 0 5px rgba(74, 144, 226, 0.5);
+        }
+        .interval-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .interval-group label {
+            width: 100%;
+            margin-bottom: 5px;
+        }
+        .interval-group .interval-row {
+            display: flex;
+            width: 100%;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .interval-group input {
+            flex: 1;
+        }
+        .action-button {
+            width: 100%;
+            padding: 15px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: 700;
+            transition: background-color 0.3s, transform 0.1s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .action-button:hover:not(:disabled) {
+            background-color: #45a049;
+            transform: translateY(-2px);
+        }
+        .action-button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .results-window {
+            flex: 3;
+            background-color: #fff;
+            border: 1px solid #eee;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        .tab-button {
+            padding: 15px 15px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            color: #777;
+            transition: color 0.3s, border-bottom 0.3s;
+            white-space: nowrap;
+        }
+        .tab-button.active {
+            color: #4A90E2;
+            border-bottom: 3px solid #4A90E2;
+        }
+        .tab-content {
+            padding: 20px;
+            min-height: 400px;
+        }
+        .tab-content.hidden {
+            display: none;
+        }
+        #area-proceso, #area-evaluacion {
+            white-space: pre-wrap;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.9em;
+            color: #2c3e50;
+        }
+        .chart-container {
+            width: 100%;
+            height: 500px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="header">
+            <h1>Desarrollador de Funciones</h1>
+        </header>
+
+        <main class="main-content">
+            <div class="controls-panel">
+                <div class="input-group">
+                    <label for="fx">Ingresar función f(x):</label>
+                    <input type="text" id="fx" value="3*x^2" placeholder="Ej: 3*x^2, sin(x), log(x)">
+                </div>
+                <div class="input-group">
+                    <label for="gx">Ingresar función g(x):</label>
+                    <input type="text" id="gx" value="x^3" placeholder="Ej: x^3, cos(x), sqrt(x)">
+                </div>
+
+                <div class="operation-group">
+                    <label for="operacion">Operación:</label>
+                    <select id="operacion">
+                        <option value="suma">Suma: (f+g)(x)</option>
+                        <option value="resta">Resta: (f-g)(x)</option>
+                        <option value="multiplicacion">Multiplicación: (f*g)(x)</option>
+                        <option value="division">División: (f/g)(x)</option>
+                    </select>
+                </div>
+                
+                <div class="input-group interval-group">
+                    <label>Dominio f(x) [Min X, Max X]:</label>
+                    <div class="interval-row">
+                        <input type="number" id="fx_min_x" value="-5" placeholder="Mínimo X f(x)">
+                        <input type="number" id="fx_max_x" value="4" placeholder="Máximo X f(x)">
+                    </div>
+                    <label>Dominio g(x) [Min X, Max X]:</label>
+                    <div class="interval-row">
+                        <input type="number" id="gx_min_x" value="-2" placeholder="Mínimo X g(x)">
+                        <input type="number" id="gx_max_x" value="2" placeholder="Máximo X g(x)">
+                    </div>
+                </div>
+
+                <button class="action-button" id="execute-button" onclick="ejecutarProyecto()">Desarrollar y Mostrar Resultados</button>
+            </div>
+
+            <div class="results-window">
+                <div class="tabs">
+                    <button class="tab-button" onclick="mostrarPestana('evaluacion')">Evaluación Individual</button> 
+                    <button class="tab-button active" onclick="mostrarPestana('proceso')">Operación Detallada</button>
+                    <button class="tab-button" onclick="mostrarPestana('grafica')">Gráfica</button>
+                </div>
+
+                <div id="evaluacion-tab" class="tab-content hidden">
+                    <pre id="area-evaluacion">Aquí se mostrará la evaluación de f(x) en su dominio y g(x) en su dominio.</pre>
+                </div>
+
+                <div id="proceso-tab" class="tab-content active">
+                    <pre id="area-proceso">Aquí se mostrará el desarrollo paso a paso de la operación (f op g)(x).</pre>
+                </div>
+
+                <div id="grafica-tab" class="tab-content hidden">
+                    <div id="grafico-div" class="chart-container"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const VELOCIDAD_ESCRITURA = 1; // Milisegundos por carácter (menor es más rápido)
+
+        // ----------------------------------------------------
+        // Lógica de Formato y Utilidades
+        // ----------------------------------------------------
+
+        // Formatea el número: lo muestra como entero si es exacto, o con 4 decimales si es fraccionario.
+        function formatNumber(num) {
+            // Se usa una tolerancia para manejar errores de punto flotante
+            if (Math.abs(num - Math.round(num)) < 0.000001) {
+                return Math.round(num).toString();
+            } else {
+                return num.toFixed(4);
+            }
+        }
+        
+        // Genera la lista de enteros dentro de un intervalo [min, max]
+        function getIntegerPoints(min, max) {
+            const points = [];
+            // Utilizamos Math.ceil y Math.floor para incluir el primer y último entero dentro del rango.
+            for (let x = Math.ceil(min); x <= Math.floor(max); x++) {
+                points.push(x);
+            }
+            return points;
+        }
+
+        // Manejo de Pestañas
+        function mostrarPestana(pestanaId) {
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+                content.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.classList.remove('active');
+            });
+            const contenido = document.getElementById(pestanaId + '-tab');
+            if (contenido) {
+                contenido.classList.remove('hidden');
+                contenido.classList.add('active');
+            }
+            document.querySelector(`.tab-button[onclick*="${pestanaId}"]`).classList.add('active');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            mostrarPestana('proceso');
+        });
+
+        // Simulación de Tipeo en Tiempo Real
+        function escribirTextoEfecto(elemento, texto, indice) {
+            return new Promise(resolve => {
+                if (indice < texto.length) {
+                    elemento.textContent += texto.charAt(indice);
+                    setTimeout(() => {
+                        escribirTextoEfecto(elemento, texto, indice + 1).then(resolve);
+                    }, VELOCIDAD_ESCRITURA);
+                } else {
+                    resolve();
+                }
+            });
+        }
+        
+        // ----------------------------------------------------
+        // Lógica Principal de Cálculo y Graficación
+        // ----------------------------------------------------
+
+        async function ejecutarProyecto() {
+            const executeButton = document.getElementById('execute-button');
+            const operacion = document.getElementById('operacion').value;
+            const fx_str = document.getElementById('fx').value;
+            const gx_str = document.getElementById('gx').value;
+            
+            const fx_min_x = parseFloat(document.getElementById('fx_min_x').value);
+            const fx_max_x = parseFloat(document.getElementById('fx_max_x').value);
+            const gx_min_x = parseFloat(document.getElementById('gx_min_x').value);
+            const gx_max_x = parseFloat(document.getElementById('gx_max_x').value);
+
+            const areaProceso = document.getElementById('area-proceso');
+            const areaEvaluacion = document.getElementById('area-evaluacion');
+            areaProceso.textContent = ''; 
+            areaEvaluacion.textContent = '';
+
+            executeButton.disabled = true;
+
+            // 1._Validaciones y Dominio de Intersección
+            if (fx_str.trim() === '' || gx_str.trim() === '') {
+                areaProceso.textContent = "Error: Por favor, ingrese ambas funciones.";
+                executeButton.disabled = false;
+                return;
+            }
+            if (isNaN(fx_min_x) || isNaN(fx_max_x) || isNaN(gx_min_x) || isNaN(gx_max_x)) {
+                areaProceso.textContent = "Error: Por favor, ingrese valores numéricos válidos para todos los límites del dominio.";
+                executeButton.disabled = false;
+                return;
+            }
+
+            // Calcular el Dominio de Intersección para la gráfica y los puntos de operación
+            const min_intersection_x = Math.max(fx_min_x, gx_min_x);
+            const max_intersection_x = Math.min(fx_max_x, gx_max_x);
+
+            const PUNTOS_OPERACION = getIntegerPoints(min_intersection_x, max_intersection_x);
+
+            try {
+                // 2. Compilar Funciones con Math.js
+                const f_parser = math.compile(fx_str);
+                const g_parser = math.compile(gx_str);
+
+                const f_eval = (x) => f_parser.evaluate({ x: x });
+                const g_eval = (x) => g_parser.evaluate({ x: x });
+                
+                // 3. Evaluar y mostrar el Proceso Intermedio (Nueva Pestaña)
+                await mostrarEvaluacionIndividual(f_eval, g_eval, fx_min_x, fx_max_x, gx_min_x, gx_max_x, areaEvaluacion);
+
+
+                // 4. Definición de la función resultante
+                let funcionResultante;
+                let nombreFuncion;
+                let operacion_simbolo;
+                
+                switch (operacion) {
+                    case 'suma':
+                        funcionResultante = (x) => f_eval(x) + g_eval(x);
+                        nombreFuncion = `(${fx_str}) + (${gx_str})`;
+                        operacion_simbolo = '+';
+                        break;
+                    case 'resta':
+                        funcionResultante = (x) => f_eval(x) - g_eval(x);
+                        nombreFuncion = `(${fx_str}) - (${gx_str})`;
+                        operacion_simbolo = '-';
+                        break;
+                    case 'multiplicacion':
+                        funcionResultante = (x) => f_eval(x) * g_eval(x);
+                        nombreFuncion = `(${fx_str}) * (${gx_str})`;
+                        operacion_simbolo = '*';
+                        break;
+                    case 'division':
+                        funcionResultante = (x) => f_eval(x) / g_eval(x);
+                        nombreFuncion = `(${fx_str}) / (${gx_str})`;
+                        operacion_simbolo = '/';
+                        break;
+                    default: 
+                        executeButton.disabled = false;
+                        return;
+                }
+
+                // 5. Mostrar Proceso Detallado de la Operación (Pestaña Principal)
+                await mostrarProcesoOperacion(f_eval, g_eval, funcionResultante, nombreFuncion, operacion_simbolo, areaProceso, PUNTOS_OPERACION);
+
+                // 6. Graficar la Función Resultante
+                if (min_intersection_x >= max_intersection_x) {
+                    areaProceso.textContent += `\n\nADVERTENCIA: No se puede graficar. Los dominios no se superponen.`;
+                } else {
+                    generarYDibujarGrafica(funcionResultante, nombreFuncion, min_intersection_x, max_intersection_x);
+                }
+
+
+            } catch (error) {
+                areaProceso.textContent = `Error de Sintaxis o Dominio: Revise la estructura de sus funciones. Use '*' para multiplicar y la notación de funciones estándar (sin(x), log(x), x^2). Detalle del error: ${error.message}`;
+                console.error("Error de Math.js:", error);
+            }
+            
+            executeButton.disabled = false;
+        }
+
+        // NUEVA FUNCIÓN: Genera y muestra la evaluación individual de f(x) y g(x) en todos sus puntos enteros.
+        async function mostrarEvaluacionIndividual(f_eval, g_eval, fx_min_x, fx_max_x, gx_min_x, gx_max_x, outputElement) {
+            const pointsF = getIntegerPoints(fx_min_x, fx_max_x);
+            const pointsG = getIntegerPoints(gx_min_x, gx_max_x);
+            
+            // Título
+            await escribirTextoEfecto(outputElement, "--- Evaluación de Funciones en Puntos Enteros --- \n", 0);
+            await escribirTextoEfecto(outputElement, "------------------------------------------------- \n\n", 0);
+
+
+            // Evaluación de f(x)
+            await escribirTextoEfecto(outputElement, `f(x) en Dominio [${fx_min_x}, ${fx_max_x}] (Puntos: ${pointsF.join(', ')})\n`, 0);
+            for (const x of pointsF) {
+                let y;
+                try {
+                    y = f_eval(x);
+                } catch(e) {
+                    y = "INDEF.";
+                }
+                const y_f = (typeof y === 'number' && isFinite(y)) ? formatNumber(y) : y;
+                await escribirTextoEfecto(outputElement, `f(${x}) = ${y_f}\n`, 0);
+            }
+            
+            await escribirTextoEfecto(outputElement, `\n------------------------------------------------- \n\n`, 0);
+
+
+            // Evaluación de g(x)
+            await escribirTextoEfecto(outputElement, `g(x) en Dominio [${gx_min_x}, ${gx_max_x}] (Puntos: ${pointsG.join(', ')})\n`, 0);
+            for (const x of pointsG) {
+                let y;
+                try {
+                    y = g_eval(x);
+                } catch(e) {
+                    y = "INDEF.";
+                }
+                const y_f = (typeof y === 'number' && isFinite(y)) ? formatNumber(y) : y;
+                await escribirTextoEfecto(outputElement, `g(${x}) = ${y_f}\n`, 0);
+            }
+            
+            await escribirTextoEfecto(outputElement, `\n------------------------------------------------- \n`, 0);
+        }
+
+        // Función para simular el proceso paso a paso (Evaluación en Puntos de Intersección)
+        async function mostrarProcesoOperacion(f_eval, g_eval, h, nombreH, simbolo, outputElement, PUNTOS_OPERACION) {
+            await escribirTextoEfecto(outputElement, `Operación Resultante: h(x) = ${nombreH}\n`, 0);
+
+            if (PUNTOS_OPERACION.length === 0) {
+                 await escribirTextoEfecto(outputElement, `ADVERTENCIA: No hay puntos enteros en el Dominio de Intersección para mostrar el desarrollo.`, 0);
+                 return;
+            }
+            
+            await escribirTextoEfecto(outputElement, `Puntos de Evaluación (Dominio de Intersección): [${PUNTOS_OPERACION.join(', ')}]\n`, 0);
+
+
+            for (const x of PUNTOS_OPERACION) {
+                let fx_val, gx_val, resultado;
+                
+                try {
+                    fx_val = f_eval(x);
+                    gx_val = g_eval(x);
+                    resultado = h(x);
+                } catch (e) {
+                    continue; // Ignorar puntos donde la función falla
+                }
+
+                const fx_val_f = formatNumber(fx_val);
+                const gx_val_f = formatNumber(gx_val);
+                const resultado_f = formatNumber(resultado);
+
+                await escribirTextoEfecto(outputElement, `\nPara x = ${x}:\n`, 0);
+
+                // Manejo de la división por cero
+                if (simbolo === '/' && gx_val === 0) {
+                    await escribirTextoEfecto(outputElement, `Paso 1: Evaluamos f(${x}) = ${fx_val_f}\n`, 0);
+                    await escribirTextoEfecto(outputElement, `Paso 2: Evaluamos g(${x}) = 0\n`, 0);
+                    await escribirTextoEfecto(outputElement, `Paso 3: Operación: ${fx_val_f} / 0 (Indefinido)\n`, 0);
+                    await escribirTextoEfecto(outputElement, `Resultado Final = INDEFINIDO\n`, 0);
+                    continue;
+                }
+                
+                // Simulación de los pasos
+                await escribirTextoEfecto(outputElement, `Paso 1: Evaluamos f(${x}) = ${fx_val_f}\n`, 0);
+                await escribirTextoEfecto(outputElement, `Paso 2: Evaluamos g(${x}) = ${gx_val_f}\n`, 0);
+                await escribirTextoEfecto(outputElement, `Paso 3: Realizamos la operación f(${x}) ${simbolo} g(${x})\n`, 0);
+                await escribirTextoEfecto(outputElement, `Resultado Intermedio: ${fx_val_f} ${simbolo} ${gx_val_f} = ${resultado_f}\n`, 0);
+                await escribirTextoEfecto(outputElement, `Resultado Final h(${x}) = ${resultado_f}\n`, 0);
+            }
+        }
+
+        // Función para generar datos y dibujar la gráfica con Plotly.js
+        function generarYDibujarGrafica(h, nombreH, min_x, max_x) {
+            let x_data = [];
+            let y_data = [];
+            const paso = (max_x - min_x) / 500;
+
+            for (let x = min_x; x <= max_x; x += paso) {
+                let y;
+                try {
+                    y = h(x);
+                } catch(e) {
+                    y = NaN; // Ignorar puntos donde la función falla
+                }
+                
+                if (isFinite(y) && Math.abs(y) < 1e10) {
+                    x_data.push(x);
+                    y_data.push(y);
+                }
+            }
+
+            const data = [{
+                x: x_data,
+                y: y_data,
+                mode: 'lines',
+                name: nombreH
+            }];
+
+            const layout = {
+                title: `Gráfica de h(x) = ${nombreH} (Dominio de Intersección: [${min_x.toFixed(2)}, ${max_x.toFixed(2)}])`,
+                xaxis: { title: 'Eje X', zeroline: true, zerolinewidth: 2, range: [min_x, max_x], autorange: false, gridcolor: '#e0e0e0' },
+                yaxis: { title: 'Eje Y', zeroline: true, zerolinewidth: 2, gridcolor: '#e0e0e0' },
+                plot_bgcolor: '#f5f5f5',
+                paper_bgcolor: '#ffffff',
+                hovermode: 'closest'
+            };
+
+            Plotly.newPlot('grafico-div', data, layout);
+        }
+    </script>
+</body>
+</html>
